@@ -216,7 +216,17 @@ TOPICS = [
         "> I I | install the tap",
         "> U U | uninstall the tap",
         "> u | update interval 1 · 2 · 5 · 10 s",
+        "> V | switch the daily new-version check on or off",
         "Preferences are saved to ~/.claude/claudemon/config.json.",
+        "# New versions",
+        "Once a day claudeMon asks GitHub for its latest release; it is the only network request it "
+        "makes, and it sends nothing about you or your sessions. When a newer release is out, a ⬆ chip "
+        "appears in the header and footer, and the Version row here gives the upgrade command for how "
+        "you installed it (Homebrew, uv, a clone or the plugin).",
+        "When a newer version is already installed but this window still runs the old one (after an "
+        "upgrade or a git pull), the chip says ↻ restart: quit and reopen claudeMon. That check reads "
+        "local files only and works with the release check off.",
+        "Turn the release check off with V, or with CLAUDEMON_NO_UPDATE_CHECK=1 in the environment.",
     ]),
     dict(id="tools", title="Claude Code tools", body=[
         "# The tools you will see in Tasks and Inspect",

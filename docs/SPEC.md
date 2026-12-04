@@ -52,7 +52,7 @@ selector (1/2/5/10 s), and the build and version in the footer.
 | **"Which one needs you"**: found a session stuck on a permission prompt 10 min late | | ▲ Needs you, sorted to the top and bold in the header. It comes from the tap's Notification hook (`permission_prompt`) or, without the hook, from a quick tool waiting over 45 s. |
 | Drill down into a session (OP: "you can't click on the sessions") | | **Inspect** page (⏎ from any list): model/effort/mode, context gauge, cost, subagents with their own model/effort/tok-min, top tools, loop watch. |
 | Mac support, dark mode | | macOS-first; all themes are dark by default; `--window` opens a dedicated Terminal/iTerm/Ghostty window. |
-| How much does the monitor itself use? | | Zero tokens. It reads local files only. |
+| How much does the monitor itself use? | | Zero tokens. It reads local files only, apart from a daily new-release check (one GitHub API request; `V` on Settings or `CLAUDEMON_NO_UPDATE_CHECK=1` turns it off). |
 | Cross-machine | | Out of scope. Blind-spot jumps make other machines' usage visible without any networking. |
 
 ## 3. Data sources (verified on this machine, Claude Code 2.1.311)

@@ -252,7 +252,8 @@ class Side:
         env = {"PATH": path or "/usr/bin:/bin", "HOME": ctx.user, "CLAUDE_CONFIG_DIR": ctx.home,
                "TZ": "UTC", "LC_ALL": LOCALE, "LANG": LOCALE, "PYTHONHASHSEED": "0",
                "PYTHONDONTWRITEBYTECODE": "1", "PARITY_FROZEN_TIME": str(FROZEN_TIME),
-               "COLUMNS": "100", "LINES": "40", "TERM": "xterm-256color", "PYTHON_COLORS": "0", "NO_COLOR": "1"}
+               "COLUMNS": "100", "LINES": "40", "TERM": "xterm-256color", "PYTHON_COLORS": "0", "NO_COLOR": "1",
+               "CLAUDEMON_NO_UPDATE_CHECK": "1"}
         if demo:
             env["CLAUDEMON_DEMO"] = "1"
         env.update(extra or {})

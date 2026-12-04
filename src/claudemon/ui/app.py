@@ -12,6 +12,7 @@ from collections import Counter
 from datetime import datetime
 
 from claudemon.core import config
+from claudemon.core import updates
 from claudemon.tap import installer as install
 from claudemon.ui import manual
 from claudemon.ui import mini as mini_view
@@ -27,6 +28,7 @@ from claudemon.ui.widgets import SPANS, STATE_BADGE
 
 INTERVALS = [1, 2, 5, 10]
 SIDEBAR_W = 26
+UPDATE_EVERY = 30           # seconds between re-reading the new-version notice (two small files)
 FULL_SIZE = (50, 160)       # rows, cols to restore when no full size was seen (matches --window)
 DIGITS = "1234567890"       # the page keys `go` accepts as keys rather than as title prefixes
 
@@ -83,6 +85,11 @@ class App:
         self.side_cache = {}
         self.forecasts = {}
         self.last_tick = 0.0
+        self.update = None           # an updates.Notice, or None
+        self.update_status = ("", "dim")   # the Settings page's Version row
+        self._update_t = 0.0
+        self._update_flashed = None
+        self.fetch_updates = False   # only run() lets the App ask GitHub; tests and tools build Apps directly
         self.mini = bool(cfg.get("mini"))
         self.full_size = _size(cfg.get("full_size")) or FULL_SIZE
         self.start_size = None       # the terminal's size when this run started; given back on exit
@@ -167,6 +174,7 @@ class App:
                     forecasts[k] = self.forecasts[k]
         self.forecasts = forecasts
         self.tap_ok = install.installed()
+        self.check_update(now)
         if self.want_session:
             for s in self.store.live_sessions():
                 if self.want_session in s.name.lower():
@@ -399,6 +407,9 @@ class App:
             x += 2
             x += W.chip(self, 0, x, " ⚡ tap off: press I ", "warn")
         right = "⟳ %ds  %s  %s " % (self.interval, self.scr.theme_name, datetime.now().strftime("%H:%M:%S"))
+        if self.update and x + len(self.update.short()) + 4 < w - len(right) - 4:
+            x += 2
+            x += W.chip(self, 0, x, " %s " % self.update.short(), "info")
         dot = self.T("ok") if time.time() - self.last_tick < self.interval + 2 else self.T("crit")
         scr.put(0, w - len(right) - 3, "●", dot, bg)
         scr.put(0, w - len(right) - 1, right, self.T("dim"), bg)
@@ -437,7 +448,7 @@ class App:
         scr = self.scr
         keys = [("1-0", "pages"), ("z", "mini"), ("←→", "page"), ("↑↓", "select"), ("⏎", "inspect"), ("g", "range"),
                 ("o", "overall"), ("a", "all"), ("t", "theme"), ("u", "update"), ("m", "manual"), ("?", "help"), ("q", "quit")]
-        msg = footer_msg(self.flash, w - 4) or ("claudeMon v%s" % __version__)
+        msg = footer_msg(self.flash, w - 4) or (self.update.short() if self.update else "claudeMon v%s" % __version__)
         x = 1
         if not self.tap_ok:
             x += W.chip(self, y, x, " ⚡ I install tap ", "warn") + 2
@@ -446,7 +457,7 @@ class App:
                 break
             x += scr.put(y, x, k, self.T("accent"), extra=curses.A_BOLD)
             x += scr.put(y, x, " %s  " % label, self.T("dim"))
-        scr.put(y, w - len(msg) - 2, msg, self.T("info") if self.flash else self.T("border"))
+        scr.put(y, w - len(msg) - 2, msg, self.T("info") if self.flash or self.update else self.T("border"))
 
     # ── window ─────────────────────────────────────────────────────────────
     def resize(self, rows, cols):
@@ -457,6 +468,37 @@ class App:
         self.title("\033[8;%d;%dt" % (rows, cols))
 
     # ── shared by the pages, the mini view and the modals ──────────────────
+    def check_update(self, now=None, force=False):
+        """Refresh the new-version notice (the release check itself runs on its own thread), and
+        flash it once per run for each new version seen."""
+        now = time.time() if now is None else now
+        if not force and now - self._update_t < UPDATE_EVERY:
+            return
+        self._update_t = now
+        try:
+            self.update = updates.notice(self.cfg)
+            self.update_status = updates.status_line(self.cfg)
+            if self.fetch_updates:
+                updates.check_in_background(self.cfg)     # a no-op until the cached answer is a day old
+        except Exception:               # a version check must never take the UI down
+            self.update = None
+        if self.update and self.update != self._update_flashed and not self.flash:
+            self.flash = self.update.long()
+            self._update_flashed = self.update
+
+    def toggle_update_check(self):
+        """Settings' V: switch the daily release check on or off (config "update_check")."""
+        if updates.env_off():
+            self.flash = "the new-version check is off here (CLAUDEMON_NO_UPDATE_CHECK=1 or demo mode)"
+            return
+        on = not updates.enabled(self.cfg)
+        self.cfg["update_check"] = on
+        config.save(self.cfg)
+        if on and self.fetch_updates:
+            updates.check_in_background(self.cfg, force=True)
+        self.check_update(force=True)
+        self.flash = "new-version check: daily from GitHub" if on else "new-version check: off"
+
     def confirm(self, key, msg):
         now = time.time()
         if self._confirm and self._confirm[0] == key and now - self._confirm[1] < 6:
@@ -498,6 +540,7 @@ def run(theme=None, interval=None, start=None, mini=False):
     store = Store()
     store.prune_state()
     store.start()
+    updates.check_in_background(cfg)    # at most daily; the App shows the result when it lands
     os.environ.setdefault("ESCDELAY", "25")
 
     def on_term(signum, frame):
@@ -512,7 +555,9 @@ def run(theme=None, interval=None, start=None, mini=False):
     def main(win):
         curses.start_color()
         curses.use_default_colors()
-        App(win, store, cfg).run(start)
+        app = App(win, store, cfg)
+        app.fetch_updates = True
+        app.run(start)
 
     try:
         curses.wrapper(main)

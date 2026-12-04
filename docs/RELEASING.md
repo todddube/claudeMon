@@ -1,8 +1,9 @@
 # Releasing
 
-claudeMon has no tagged releases yet. Users install from the `main` branch, so "releasing" means
-merging to `main` with the checks green. This page says what to run first, what CI does, and how
-users pick up a change.
+claudeMon has tagged releases (`v0.2.0` and later). Homebrew users get the latest release; uv, clone
+and plugin users get `main`. So every merge to `main` with the checks green reaches some users, and a
+release reaches the rest. This page says what to run first, what CI does, how to cut a release, and
+how users pick up a change.
 
 ## The version
 
@@ -51,17 +52,19 @@ The owner opts the other jobs in as required when wanted.
 
 ## After the merge: brew-main
 
-`brew-main` taps `todddube/claudemon` from GitHub and installs `main` as a user would, then runs
-`claudemon --version` with a temporary `CLAUDE_CONFIG_DIR`. If it fails it opens an issue titled
-"brew install --HEAD fails on main", with a link to the run. That means a user following the README
-would hit the same failure: fix it on `main`. Typical causes are a Python or setuptools change that
-the formula's `setuptools` resource no longer matches, and a Homebrew policy change.
+`brew-main` installs from the Homebrew tap (`todddube/homebrew-claudemon`) as a user would: the
+latest release first, then `--HEAD` (the new `main`), running `claudemon --version` with a temporary
+`CLAUDE_CONFIG_DIR` after each. If it fails it opens an issue titled "brew install fails on main",
+with a link to the run. That means a user following the README would hit the same failure: fix it on
+`main`. Typical causes are a Python or setuptools change that the formula's `setuptools` resource no
+longer matches, and a Homebrew policy change. The tap copies its formula from `main` every six hours,
+so a formula fix reaches it (and this job) after the next sync.
 
 ## How users upgrade
 
 | Installed with | Upgrade with |
 |---|---|
-| Homebrew | `brew upgrade --fetch-HEAD claudemon` |
+| Homebrew | `brew upgrade claudemon` (installed with `--HEAD`: `brew upgrade --fetch-HEAD claudemon`) |
 | uv | `uv tool upgrade claudeMon` |
 | A clone | `git pull` |
 | The Claude Code plugin | `claude plugin marketplace update claudemon`, then `claude plugin update claudemon@claudemon` (or `git pull`, for a marketplace added from a clone) |
@@ -82,14 +85,37 @@ qualified name does need it: it stops with "Refusing to load formula ... from un
 `brew audit`. Users who only
 install need nothing extra.
 
-## Owner-only steps for the short tap
+## The Homebrew tap
 
-These need the repository owner's GitHub account. Until they are done, users use the long form,
-`brew tap todddube/claudemon https://github.com/todddube/claudeMon`.
+Homebrew installs come from the tap repository
+[todddube/homebrew-claudemon](https://github.com/todddube/homebrew-claudemon), which is what makes
+`brew install todddube/claudemon/claudemon` work with no URL. Its `Formula/claudemon.rb` is a copy:
+the source is `Formula/claudemon.rb` here. The tap's `sync` workflow copies it from `main` every six
+hours, and can be run by hand (`gh workflow run sync.yml --repo todddube/homebrew-claudemon`). Always
+change the formula here; a change made in the tap is overwritten by the next sync.
 
-1. Merge the packaging work to `main`.
-2. Create the public repository `todddube/homebrew-claudemon` and copy `Formula/claudemon.rb` into its
-   `Formula/` folder. After that `brew tap todddube/claudemon` works with no URL. Machines that
-   tapped the long form keep working, or switch with `brew tap --custom-remote`.
-3. Optionally tag `v0.1.0`, then add a `url` and `sha256` stable block to the formula so `--HEAD` is
-   no longer needed. Keep the copy in the tap repository in step with `Formula/claudemon.rb` here.
+GitHub turns off scheduled workflows in a repository with no activity for 60 days. If the tap stops
+syncing, enable the workflow again in its Actions tab; the release steps below run it by hand anyway.
+
+Machines that tapped the old long form (`brew tap todddube/claudemon https://github.com/todddube/claudeMon`)
+read the formula straight from this repository and keep working. They can switch with
+`brew tap --custom-remote todddube/claudemon https://github.com/todddube/homebrew-claudemon`.
+
+## Cutting a release
+
+Releases use [semantic versioning](https://semver.org) and tags named `v<version>`, such as `v0.2.0`.
+Each release takes two PRs, because the formula's checksum exists only once the tag does.
+
+1. **Bump the version.** In a PR, change `__version__` in `src/claudemon/__init__.py`. Merge it when
+   the checks are green.
+2. **Tag and publish.** On an up-to-date, clean `main`, run `tools/release.sh`. It tags
+   `v<version>`, pushes the tag, publishes a GitHub release with generated notes, and writes the
+   tag's tarball `url` and `sha256` into `Formula/claudemon.rb`, leaving that change uncommitted.
+3. **Point the formula at it.** Commit the formula change in a second PR. The `brew` check installs
+   it from the PR. Merge it when green.
+4. **Sync the tap.** Run `gh workflow run sync.yml --repo todddube/homebrew-claudemon` (or wait up
+   to six hours). Then check what users get:
+   `brew update && brew upgrade claudemon && claudemon --version`.
+
+Between steps 2 and 4, Homebrew users still get the previous release. If step 3 fails, fix it and
+re-run step 3: never move a published tag. To fix a broken release, release the next patch version.

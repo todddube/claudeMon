@@ -17,16 +17,21 @@ re-read loop detection, honest limit forecasts and a built-in manual.
 ### Homebrew
 
 ```sh
-brew tap todddube/claudemon https://github.com/todddube/claudeMon
-brew install --HEAD todddube/claudemon/claudemon
+brew install todddube/claudemon/claudemon
 claudemon install
 ```
 
-- Run `claudemon install` after installing: it adds the tap (see below) to Claude Code.
-- Run `claudemon uninstall` before `brew uninstall`, so your status line is restored first.
-- Upgrade with `brew upgrade --fetch-HEAD claudemon`.
+The first command adds the Homebrew tap [todddube/homebrew-claudemon](https://github.com/todddube/homebrew-claudemon)
+and installs the latest release. (That Homebrew tap is a formula repository; it is unrelated to
+claudeMon's own status-line [tap](#-install-the-tap-for-limits-and-alerts), which the second command adds.)
 
-The short form, `brew tap todddube/claudemon`, comes later.
+- Run `claudemon install` after installing: it adds the tap (see below) to Claude Code.
+- Run `claudemon uninstall` before `brew uninstall claudemon`, so your status line is restored first.
+- Upgrade with `brew upgrade claudemon`.
+- For the newest commit on `main` instead of the latest release: `brew install --HEAD todddube/claudemon/claudemon`,
+  and upgrade that with `brew upgrade --fetch-HEAD claudemon`.
+- Installed before 0.2.0, with `brew tap todddube/claudemon https://github.com/todddube/claudeMon`? That keeps
+  working. To move to the formula repository: `brew tap --custom-remote todddube/claudemon https://github.com/todddube/homebrew-claudemon`.
 
 ### uv
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Install Formula/claudemon.rb from this checkout's HEAD commit with Homebrew, then style and audit
-# the pristine formula. Used by CI's brew job and runnable on a Mac. Leaves Homebrew as it found it.
+# Install Formula/claudemon.rb's stable release, then this checkout's HEAD commit, with Homebrew;
+# then style and audit the pristine formula. Used by CI's brew job and runnable on a Mac. Leaves Homebrew as it found it.
 set -euo pipefail
 
 export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_UPGRADE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
@@ -47,6 +47,10 @@ grep -q "ci-head" "$DEST/claudemon.rb" || { echo "brew-check: head line not rewr
 
 export CLAUDE_CONFIG_DIR="$WORK/claude"
 mkdir -p "$CLAUDE_CONFIG_DIR" "$WORK/home"
+# The stable release first: it downloads the tagged tarball, so it proves the formula's sha256.
+brew install "$LOCAL_TAP/claudemon"
+HOME="$WORK/home" claudemon --version
+brew uninstall claudemon
 brew install --HEAD "$LOCAL_TAP/claudemon"
 HOME="$WORK/home" claudemon --version
 # brew test loads the formula by its tap name, which needs the tap trusted (install did not).

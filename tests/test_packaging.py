@@ -211,6 +211,14 @@ class Formula(unittest.TestCase):
         self.assertIn('homepage "https://github.com/todddube/claudeMon"', self.text)
         self.assertIn('head "https://github.com/todddube/claudeMon.git", branch: "main"', self.text)
 
+    def test_stable_release_is_a_tagged_tarball(self):
+        m = re.search(r'(?m)^  url "https://github\.com/todddube/claudeMon/archive/refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)\.tar\.gz"\n'
+                      r'  sha256 "[0-9a-f]{64}"$', self.text)
+        self.assertTrue(m, "no stable url and sha256 for a v<version> tag (tools/release.sh writes them)")
+        # The formula trails a version bump until the release is cut, never leads it.
+        released = tuple(int(n) for n in m.group(1).split("."))
+        self.assertLessEqual(released, tuple(int(n) for n in version().split(".")))
+
     def test_license_matches_pyproject(self):
         m = re.search(r'(?m)^license = "([^"]+)"', (ROOT / "pyproject.toml").read_text())
         self.assertIn('license "%s"' % m.group(1), self.text)

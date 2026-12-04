@@ -123,7 +123,8 @@ jobs:
       - name: Install the formula from this checkout, style and audit it
         run: tools/brew-check.sh
 
-  # After a merge only, not a PR check: install from GitHub main exactly as a user would.
+  # After a merge only, not a PR check: install from the Homebrew tap exactly as a user would, the
+  # latest release and then --HEAD (this main). The tap copies its formula from main every six hours.
   brew-main:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: macos-latest
@@ -136,9 +137,13 @@ jobs:
       HOMEBREW_NO_ANALYTICS: "1"
       HOMEBREW_NO_ENV_HINTS: "1"
     steps:
-      - name: Install from main
+      - name: Install the latest release
         run: |
-          brew tap todddube/claudemon https://github.com/todddube/claudeMon
+          brew install todddube/claudemon/claudemon
+          CLAUDE_CONFIG_DIR="$RUNNER_TEMP/claude" claudemon --version
+      - name: Install main (--HEAD)
+        run: |
+          brew uninstall claudemon
           brew install --HEAD todddube/claudemon/claudemon
           CLAUDE_CONFIG_DIR="$RUNNER_TEMP/claude" claudemon --version
       - name: Open an issue on failure
@@ -147,7 +152,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh issue create --repo "$GITHUB_REPOSITORY" \
-            --title "brew install --HEAD fails on main (${GITHUB_SHA::7})" \
+            --title "brew install fails on main (${GITHUB_SHA::7})" \
             --body "The post-merge brew-main job failed: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 
   # The tap runs on the system Python it gets baked with (/usr/bin/python3) and on the newest Python.

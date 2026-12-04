@@ -112,6 +112,18 @@ class Check(unittest.TestCase):
         self.assertEqual((cache["latest"], cache["ok"]), ("9.9.9", False))
         self.assertEqual(cache["url"], updates.RELEASES_URL)
 
+    def test_the_failure_reason_is_kept_for_settings(self):
+        with mock.patch.object(updates, "has_ssl", lambda: True):     # whatever this machine's Python has
+            cache = updates.check(opener=failing_opener)
+        self.assertEqual(cache["error"], "offline")
+        self.assertIn("GitHub not reached (offline)", updates.status_line({})[0])
+        with mock.patch.object(updates, "has_ssl", lambda: False):
+            cache = updates.check(force=True, opener=failing_opener)
+            self.assertEqual(cache["error"], "this Python has no SSL")
+            self.assertEqual(updates.status_line({})[1], "warn")
+        ok = updates.check(force=True, opener=opener_for({"tag_name": "v0.0.1"}))
+        self.assertNotIn("error", ok)
+
     def test_a_release_without_a_version_is_a_failure(self):
         cache = updates.check(opener=opener_for({"tag_name": "nightly"}))
         self.assertFalse(cache["ok"])

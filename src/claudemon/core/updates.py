@@ -142,6 +142,26 @@ def fetch_latest(opener=None):
     return tag.lstrip("v"), url if isinstance(url, str) and url.startswith("https://") else RELEASES_URL
 
 
+def has_ssl():
+    try:
+        import ssl  # noqa: F401  (a Python built against a since-removed OpenSSL has none)
+    except ImportError:
+        return False
+    return True
+
+
+def reason(exc):
+    """A few words on why the check failed, for the Settings page."""
+    if not has_ssl():
+        return "this Python has no SSL"
+    code = getattr(exc, "code", None)
+    if isinstance(code, int):
+        return "GitHub said %d" % code
+    why = getattr(exc, "reason", None) or exc
+    text = str(why).strip() or type(exc).__name__
+    return "timed out" if "timed out" in text else text[:40]
+
+
 def check(force=False, opener=None):
     """Ask GitHub when the cache is due (or force), and cache the answer. Returns the cache."""
     with _lock:
@@ -151,8 +171,8 @@ def check(force=False, opener=None):
         try:
             latest, url = fetch_latest(opener)
             cache = {"checked": time.time(), "ok": True, "latest": latest, "url": url}
-        except Exception:                        # offline, rate-limited, GitHub down: try again later
-            cache = dict(cache, checked=time.time(), ok=False)
+        except Exception as e:                   # offline, rate-limited, GitHub down: try again later
+            cache = dict(cache, checked=time.time(), ok=False, error=reason(e))
         _write_cache(cache)
         return cache
 
@@ -218,7 +238,10 @@ def status_line(cfg, running=__version__):
     if cache.get("ok"):
         return "%s · up to date · checked daily (V)" % running, "ok"
     if cache.get("checked"):
-        return "%s · GitHub not reached, retrying hourly (V)" % running, "dim"
+        why = cache.get("error")
+        why = " (%s)" % why if isinstance(why, str) and why else ""
+        level = "warn" if why == " (this Python has no SSL)" else "dim"
+        return "%s · GitHub not reached%s, retrying hourly (V)" % (running, why), level
     return "%s · checking GitHub daily (V)" % running, "dim"
 
 

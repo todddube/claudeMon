@@ -200,7 +200,6 @@ App draws without a terminal. Three things use it:
 - `tests/support.py` runs the App in a subprocess with a demo home built by `tools/make_demo.py`
   (`DemoHome`, `ui()`). A subprocess, because `install()` patches curses for the whole process and paths
   are read from `CLAUDE_CONFIG_DIR` at import.
-- `tests/parity/` compares screens and outputs against a pinned commit.
 
 Set `CLAUDE_CONFIG_DIR` and `HOME` to a temporary folder for any such run: every App start repairs the tap
 entry in `settings.json`.

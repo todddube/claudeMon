@@ -300,7 +300,7 @@ claudemon install      # add the tap          claudemon uninstall   # remove it
 | `Formula/` | the Homebrew formula, `claudemon.rb` |
 | `.claude-plugin/` `commands/` | the Claude Code plugin: its manifest, the marketplace that lists it, and the `/claudemon` command |
 | `docs/` | [SPEC](docs/SPEC.md), [ARCHITECTURE](docs/ARCHITECTURE.md), [RELEASING](docs/RELEASING.md) and the review notes |
-| `tests/` | the test suite, its shared helpers in `tests/support.py`, and the parity harness in `tests/parity/` |
+| `tests/` | the test suite and its shared helpers in `tests/support.py` |
 | `tools/` | demo data generator, the screenshot pipeline and the formula check ([README](tools/README.md)) |
 
 See [docs/SPEC.md](docs/SPEC.md) for the analysis of Himamushi, the data sources and the design, and
@@ -337,9 +337,6 @@ About 15 seconds. Each file covers one area:
 | `test_extension.py` | a page, a subcommand and a data source added through their registries |
 | `test_pages_graphs.py`, `test_pages_interactive.py` | the chart pages and the pages with their own keys |
 | `test_mini.py`, `test_modals.py` | the mini view, and the help, manual and first-launch overlays |
-
-`tests/parity/harness.py` (`python3 tests/parity/harness.py`; see [tests/parity/README.md](tests/parity/README.md))
-compares the screens and commands against a pinned earlier commit, for changes that must not alter behaviour.
 
 CI runs the tests on macOS and Linux with Python 3.9 and 3.13, plus ruff, the wheel, the tap on the system
 Python and Homebrew. [docs/RELEASING.md](docs/RELEASING.md) describes how a release is cut.

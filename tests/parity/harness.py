@@ -68,6 +68,8 @@ MASKS = [
     ("paths", "the tree root becomes <ROOT>, CLAUDE_CONFIG_DIR <HOME>, HOME <USER>, the scenario folder <SCN>, "
               "the run folder <TMP>"),
     ("shared state", "a fresh copy of each fixture home per side and scenario"),
+    ("version", "the release number after \"claudeMon v\" (footer) and \"claudemon \" (--version) becomes <VER>, "
+                "so a version bump is not a difference"),
 ]
 
 # Declared deltas: output keys (scenario/key, fnmatch-style) allowed to differ, as
@@ -503,6 +505,7 @@ class Ctx:
         text = re.sub(r"(?<![0-9])%d(?![0-9])" % self.pid, "<PID>", text)
         text = re.sub(r"\.[0-9]+\.tmp\b", ".<PID>.tmp", text)
         text = re.sub(r"settings\.[0-9]+\.bak\.json", "settings.<NS>.bak.json", text)
+        text = re.sub(r"(claude[Mm]on v?)[0-9]+\.[0-9]+\.[0-9]+\b", r"\1<VER>", text)
         return text
 
 

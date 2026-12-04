@@ -3,8 +3,8 @@ class Claudemon < Formula
 
   desc "Task manager for Claude Code"
   homepage "https://github.com/todddube/claudeMon"
-  url "https://github.com/todddube/claudeMon/archive/refs/tags/v0.2.0.tar.gz"
-  sha256 "4b9afc7cf5792b7d2801a4b4f058bfbbadd3431966cc0babb8e81108af1e791f"
+  url "https://github.com/todddube/claudeMon/archive/refs/tags/v0.2.1.tar.gz"
+  sha256 "17bc870dc03a175cee08448054b865d5686185cb11f3719cacca5f31578f2c59"
   license "MIT"
   head "https://github.com/todddube/claudeMon.git", branch: "main"
 

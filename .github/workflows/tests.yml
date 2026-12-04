@@ -1,8 +1,16 @@
 name: tests
 
+# A push to a PR branch is tested through its pull_request run, so push runs only for main (and for
+# the brew-main job, which needs a push to main). A newer commit cancels a branch's run in progress.
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # The required checks "test (3.9)" and "test (3.13)": keep this job's name and matrix.
@@ -13,8 +21,8 @@ jobs:
       matrix:
         python: ["3.9", "3.13"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: ${{ matrix.python }}
       - name: Compile
@@ -30,8 +38,8 @@ jobs:
       matrix:
         python: ["3.9", "3.13"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: ${{ matrix.python }}
       - name: Compile
@@ -42,23 +50,23 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
       - name: ruff check
         run: uv run ruff check
 
-  # The clone route: stock Python 3.9, nothing installed, standard-library unittest.
+  # The clone route: the Mac's stock /usr/bin/python3 (3.9), nothing installed, standard-library
+  # unittest. Not setup-python: it no longer offers end-of-life Pythons such as 3.9.
   clone-route:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.9"
+      - uses: actions/checkout@v7
+      - name: Python
+        run: /usr/bin/python3 --version
       - name: Compile
-        run: python -m compileall -q .
+        run: /usr/bin/python3 -m compileall -q .
       - name: Tests
-        run: python -m unittest -v
+        run: /usr/bin/python3 -m unittest -v
 
   # The wheel: build it, install it into a clean venv, run the entry point; test_packaging's wheel half.
   wheel:
@@ -68,8 +76,8 @@ jobs:
       matrix:
         os: [macos-latest, ubuntu-latest]
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: "3.13"
       - name: Build
@@ -91,14 +99,15 @@ jobs:
         os: [macos-latest, ubuntu-latest]
         python: ["3.9", "3.13"]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       # setup-uv, not setup-python: actions/setup-python has no 3.9 for ubuntu-latest (26.04).
-      # With python-version it activates a venv on that Python, so `python` below is it.
-      - uses: astral-sh/setup-uv@v5
+      # activate-environment puts a venv on that Python first on PATH, so `python` below is it.
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: ${{ matrix.python }}
+          activate-environment: true
           enable-cache: false    # installs nothing, so the post-job cache save would fail on an empty path
       - name: Parity harness
         run: python tests/parity/harness.py --python "$(command -v python)"
@@ -108,7 +117,7 @@ jobs:
   brew:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Install the formula from this checkout, style and audit it
@@ -149,10 +158,10 @@ jobs:
       matrix:
         os: [macos-latest, ubuntu-latest]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Tap tests on /usr/bin/python3
         run: /usr/bin/python3 -m unittest tests.test_smoke.Tap tests.test_install -v
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - name: Tap tests on the newest Python

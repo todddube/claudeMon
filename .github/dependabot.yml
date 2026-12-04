@@ -1,0 +1,12 @@
+# Keeps the workflow actions current (the Node.js 20 deprecation went unnoticed until every job warned).
+# Python dependencies are dev-only (pytest, ruff, pillow for screenshots); Dependabot's security updates
+# cover uv.lock without a schedule here.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

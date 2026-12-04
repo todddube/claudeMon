@@ -1,4 +1,5 @@
-"""Page s, Settings: theme, data sources and the tap, and the graph styles."""
+"""Page s, Settings: theme, data sources and the tap, the version and its new-version check, and the
+graph styles."""
 
 import curses
 import math
@@ -33,7 +34,6 @@ def render(ctx, y, x, h, w):
             sx += 2
     ix = x + tw
     iw = w - tw
-    scr.box(y + 1, ix, len(THEME_ORDER) + 3, iw, "Data sources")
     st = install.safe_status()
     lines = [
         ("settings.json", st["error"], ctx.T("crit")),
@@ -48,6 +48,12 @@ def render(ctx, y, x, h, w):
         ("Update every", "%d s  (u)" % ctx.interval, ctx.T("fg")),
         ("Graph range", "%s  (g)" % SPANS[ctx.span_i][1], ctx.T("fg")),
     ]
+    text, level = ctx.update_status
+    lines.append(("Version", text, ctx.T(level)))
+    if ctx.update and ctx.update.kind == "release":
+        lines.append(("Upgrade", ctx.update.command, ctx.T("warn")))
+    bh = max(len(THEME_ORDER) + 3, len(lines) + 4)      # borders, the lines, a blank row, the tap row
+    scr.box(y + 1, ix, bh, iw, "Data sources")
     for i, (k, v, col) in enumerate(lines):
         scr.put(y + 2 + i, ix + 2, k, ctx.T("dim"))
         scr.put(y + 2 + i, ix + 22, clip(v, iw - 24), col)
@@ -55,7 +61,7 @@ def render(ctx, y, x, h, w):
         scr.put(y + 2 + len(lines) + 1, ix + 2, "✓ tap installed · U U to remove", ctx.T("ok"))
     else:
         W.chip(ctx, y + 2 + len(lines) + 1, ix + 2, " ⚡ I I  Install the tap ", "warn")
-    py = y + len(THEME_ORDER) + 5
+    py = y + bh + 2
     if py + 6 < y + h:
         ph = h - (py - y)
         vals = [max(1, 14 + 8 * math.sin(i / 7.0) + 4 * math.sin(i / 2.6 + 1) + 16 * math.exp(-((i - 44) / 3.0) ** 2))
@@ -84,12 +90,14 @@ def side(ctx):
 
 
 def on_key(ctx, key, k):
-    """↑↓ move the theme cursor, ⏎ applies it, U U removes the tap."""
+    """↑↓ move the theme cursor, ⏎ applies it, U U removes the tap, V switches the new-version check."""
     d = W.updown(key, k)
     if d:
         ctx.theme_cursor = (ctx.theme_cursor + d) % len(THEME_ORDER)
     elif W.is_enter(key):
         ctx.scr.set_theme(THEME_ORDER[ctx.theme_cursor])
+    elif k == "V":
+        ctx.toggle_update_check()
     elif k == "U":
         if ctx.confirm("U", "press U again to remove the tap and restore your status line"):
             try:

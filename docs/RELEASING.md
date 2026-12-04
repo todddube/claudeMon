@@ -19,12 +19,9 @@ uv run --python /usr/bin/python3 pytest -q     # the floor, Python 3.9
 uv run --python 3.13 pytest -q                 # the newest
 python3 -m unittest                            # the clone route: stock Python, nothing installed
 uv run ruff check
-python3 tests/parity/harness.py --python /usr/bin/python3 --python "$(command -v python3.13)"
 tools/brew-check.sh                            # on a Mac with Homebrew
 ```
 
-- The parity harness compares the tree with the commit pinned in `tests/parity/BASELINE`. It exists
-  for the reorganisation and can be retired with it.
 - `tools/brew-check.sh` clones the checkout, installs the formula from that clone through a local tap,
   runs `claudemon --version` and `brew test`, then styles and audits the pristine formula. It
   uninstalls and untaps everything on exit, whether it passed or not, but it leaves `python@3.14`
@@ -42,7 +39,6 @@ Defined in `.github/workflows/tests.yml`.
 | `lint` | Linux | Can be |
 | `clone-route` | macOS | Can be |
 | `wheel` | macOS, Linux | Can be |
-| `parity` (3.9, 3.13) | macOS, Linux | Can be |
 | `tap-system-python` | macOS, Linux | Can be |
 | `brew` | macOS | Can be |
 | `brew-main` | macOS | No: runs only on a push to `main` |

@@ -4,7 +4,8 @@
 machine at a glance: token burn, context, prompt cache, models and effort, subagents,
 background tasks, and when you will hit your session or weekly limit.
 
-Python standard library only. Reads local files only. Uses no tokens.
+Python standard library only. Reads local files only, apart from a once-a-day check for a new release
+([turn it off](#new-versions) with `V` on Settings). Uses no tokens.
 
 ![Token burn](screenshots/token-burn.png)
 
@@ -209,6 +210,18 @@ going in circles). `claudemon loops` prints the same report in a shell.
 ![Manual](screenshots/manual.png)
 ![Settings](screenshots/settings.png)
 
+### New versions
+
+Once a day claudeMon asks GitHub for its latest release. When a newer one is out, it flashes the news
+once, shows a `⬆ v0.x.y available` chip in the header and footer, and the Version row on Settings gives
+the upgrade command for how you installed it (`brew upgrade claudemon`, `uv tool upgrade claudeMon`,
+`git pull`, or `claude plugin update claudemon@claudemon`). If a newer version is already installed but
+an open window still runs the old one, the chip says `↻ restart` instead; that part reads local files
+only.
+
+The check is one unauthenticated request to `api.github.com`, cached in `~/.claude/claudemon/update.json`
+and shared by every open window. Turn it off with `V` on Settings, or set `CLAUDEMON_NO_UPDATE_CHECK=1`.
+
 ## Graph styles
 
 Press **`b`** to cycle how every graph is drawn, from the big charts to the sidebar sparklines. Settings
@@ -261,6 +274,7 @@ gradient gauges and the per-series chart colours.
 | `o` · `e` · `a` | overall view · model·effort split · include finished sessions |
 | `t` · `b` · `u` | theme · graph style (blocks, braille, dots, line, ascii) · update interval 1/2/5/10 s |
 | `I` `I` · `U` `U` | install the tap · remove it (on Settings) |
+| `V` | switch the daily new-version check on or off (on Settings) |
 | `m` · `?` · `q` | manual · key help · quit |
 
 ## Other commands
@@ -278,7 +292,7 @@ claudemon install      # add the tap          claudemon uninstall   # remove it
 | `claudemon.py` | runs claudeMon from a clone (a small wrapper around `src/claudemon/`) |
 | `tap.py` | a shim for installs from before the tap was copied to `~/.claude/claudemon/`; removed in a later release |
 | `src/claudemon/` `cli.py` `commands.py` `window.py` | the command line, the one-shot subcommands, the `--window` launcher |
-| `src/claudemon/core/` | locations, preferences, formatters, which Python the tap and new windows use |
+| `src/claudemon/core/` | locations, preferences, formatters, which Python the tap and new windows use, the new-version check |
 | `src/claudemon/sources/` | sessions, transcript parsing, limit forecasting, the process snapshot |
 | `src/claudemon/tap/` | the status-line tap (standalone) and its reversible installer |
 | `src/claudemon/ui/` | the interface: the app loop, one module per page in `pages/`, the mini view and modals, drawing primitives, colour themes, the manual text |
@@ -286,7 +300,7 @@ claudemon install      # add the tap          claudemon uninstall   # remove it
 | `Formula/` | the Homebrew formula, `claudemon.rb` |
 | `.claude-plugin/` `commands/` | the Claude Code plugin: its manifest, the marketplace that lists it, and the `/claudemon` command |
 | `docs/` | [SPEC](docs/SPEC.md), [ARCHITECTURE](docs/ARCHITECTURE.md), [RELEASING](docs/RELEASING.md) and the review notes |
-| `tests/` | the test suite, its shared helpers in `tests/support.py`, and the parity harness in `tests/parity/` |
+| `tests/` | the test suite and its shared helpers in `tests/support.py` |
 | `tools/` | demo data generator, the screenshot pipeline and the formula check ([README](tools/README.md)) |
 
 See [docs/SPEC.md](docs/SPEC.md) for the analysis of Himamushi, the data sources and the design, and
@@ -296,8 +310,10 @@ See [docs/SPEC.md](docs/SPEC.md) for the analysis of Himamushi, the data sources
 
 claudeMon reads `~/.claude` (transcripts, the live session registry, jobs, scheduled tasks) and the
 process list, and writes to `~/.claude/claudemon/` (created private to your user). Installing the
-tap also edits `~/.claude/settings.json`, with a backup first. Nothing leaves your machine. The
-screenshots above use synthetic demo data, never real sessions.
+tap also edits `~/.claude/settings.json`, with a backup first. Nothing about you or your sessions
+leaves your machine: the only network request is the daily [new-version check](#new-versions), which
+asks GitHub for claudeMon's latest release and can be turned off. The screenshots above use synthetic
+demo data, never real sessions.
 
 ## Tests
 
@@ -321,9 +337,6 @@ About 15 seconds. Each file covers one area:
 | `test_extension.py` | a page, a subcommand and a data source added through their registries |
 | `test_pages_graphs.py`, `test_pages_interactive.py` | the chart pages and the pages with their own keys |
 | `test_mini.py`, `test_modals.py` | the mini view, and the help, manual and first-launch overlays |
-
-`tests/parity/harness.py` (`python3 tests/parity/harness.py`; see [tests/parity/README.md](tests/parity/README.md))
-compares the screens and commands against a pinned earlier commit, for changes that must not alter behaviour.
 
 CI runs the tests on macOS and Linux with Python 3.9 and 3.13, plus ruff, the wheel, the tap on the system
 Python and Homebrew. [docs/RELEASING.md](docs/RELEASING.md) describes how a release is cut.

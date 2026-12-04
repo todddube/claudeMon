@@ -61,7 +61,7 @@ def ui(code, home, demo=True, env=None, timeout=60):
     demo=True sets CLAUDEMON_DEMO=1, which hides the real process table.
     """
     e = dict(os.environ, CLAUDE_CONFIG_DIR=str(home), HOME=str(home), TERM_PROGRAM="none",
-             PYTHONPATH=str(ROOT / "src"), PYTHONDONTWRITEBYTECODE="1")
+             PYTHONPATH=str(ROOT / "src"), PYTHONDONTWRITEBYTECODE="1", CLAUDEMON_NO_UPDATE_CHECK="1")
     if demo:
         e["CLAUDEMON_DEMO"] = "1"
     e.update(env or {})

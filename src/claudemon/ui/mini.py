@@ -196,7 +196,8 @@ def draw(ctx, h, w):
         scr.put(y, 3, "+%d more (z for the full view)" % (len(sessions) - len(shown)), ctx.T("dim"))
 
     fy = h - 1
-    msg = footer_msg(ctx.flash, w - 4) or ("" if ctx.tap_ok else "⚡ tap off: I I")
+    update = ctx.update.short().replace(" (s)", "") if ctx.update else ""
+    msg = footer_msg(ctx.flash, w - 4) or ("⚡ tap off: I I" if not ctx.tap_ok else update)
     x = 1
     for key, label in (("z", "full"), ("q", "quit"), ("↑↓", "select"), ("⏎", "inspect"), ("1-0", "page"), ("t", "theme")):
         if x + len(key) + len(label) + 3 > w - len(msg) - 2:
@@ -205,4 +206,4 @@ def draw(ctx, h, w):
         x += scr.put(fy, x, " %s  " % label, ctx.T("dim"))
     msg = footer_msg(msg, w - x - 2)
     if msg:
-        scr.put(fy, w - len(msg) - 2, msg, ctx.T("info") if ctx.flash else ctx.T("warn"))
+        scr.put(fy, w - len(msg) - 2, msg, ctx.T("info") if ctx.flash or (ctx.tap_ok and update) else ctx.T("warn"))

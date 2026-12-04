@@ -33,8 +33,14 @@ include = ["claudemon*"]
 version = {attr = "claudemon.__version__"}
 
 [dependency-groups]
-dev = ["pytest", "ruff"]
-shots = ["pillow>=9.1"]
+# The patched pytest (9.0.3) needs Python 3.10 and pillow 13 needs 3.11. Python 3.9, the stock macOS
+# one, keeps the last pytest it can run; the screenshot tools (shots) need 3.11 or newer.
+dev = [
+    "pytest>=9.0.3; python_version >= '3.10'",
+    "pytest; python_version < '3.10'",
+    "ruff",
+]
+shots = ["pillow>=13; python_version >= '3.11'"]
 
 [tool.uv]
 default-groups = ["dev"]

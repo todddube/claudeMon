@@ -224,7 +224,8 @@ class Formula(unittest.TestCase):
 
     def test_caveats(self):
         caveats = re.search(r"def caveats(.*?)\n  end", self.text, re.S).group(1)
-        for needle in ("claudemon install", "claudemon uninstall", "brew upgrade --fetch-HEAD claudemon"):
+        for needle in ("claudemon install", "claudemon uninstall", "brew upgrade claudemon",
+                       "brew upgrade --fetch-HEAD claudemon"):
             self.assertIn(needle, caveats)
 
     def test_test_block_runs_version_without_touching_the_real_home(self):

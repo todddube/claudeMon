@@ -21,12 +21,13 @@ class Claudemon < Formula
   def caveats
     <<~EOS
       Run `claudemon install` after installing: Homebrew may not write to ~/.claude,
-      so claudeMon sets up its tap itself.
+      so claudeMon sets up its status-line tap itself.
 
       Run `claudemon uninstall` before `brew uninstall claudemon`, so the tap is
       removed from your Claude Code settings.
 
-      To upgrade: brew upgrade --fetch-HEAD claudemon
+      To upgrade: brew upgrade claudemon
+      (installed with --HEAD: brew upgrade --fetch-HEAD claudemon)
     EOS
   end
 

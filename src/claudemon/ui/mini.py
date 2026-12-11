@@ -1,4 +1,5 @@
-"""The mini view (z): a small window with both limits, the burn rate and one row per session."""
+"""The mini view (z): a small window with both limits as dot gauges, the burn rate and one row per
+session with its context gauge."""
 
 import curses
 import time
@@ -13,6 +14,7 @@ from claudemon.ui import widgets as W
 from claudemon.ui.widgets import STATE_BADGE
 
 MINI_W, MINI_MAX = 74, 10   # mini view: window width, most session rows before "+n more"
+CTX_DOTS = 5                # dots in a session row's context gauge
 
 
 def set_mini(ctx, on):
@@ -89,12 +91,12 @@ def limit(ctx, y, w, key, label):
     scr.put(y, 1, label, ctx.T("dim"))
     gx, gw = 5, max(8, w - 33)
     if not f or f.pct is None:
-        scr.gauge(y, gx, gw, 0)
+        scr.dots(y, gx, gw, 0)
         msg = "⚡ I I installs the tap" if not ctx.tap_ok else "not reported" if ctx.not_reported(key) else "waiting for data"
         scr.put(y, gx + gw + 2, msg, ctx.T("warn") if not ctx.tap_ok else ctx.T("dim"), maxw=w - gx - gw - 3)
         return
     frac = f.pct / 100
-    scr.gauge(y, gx, gw, frac)
+    scr.dots(y, gx, gw, frac)
     x = gx + gw + 1
     x += scr.put(y, x, "%4d%%" % round(f.pct), scr.level_color(frac), extra=curses.A_BOLD)
     eta = f.eta(f.rate)
@@ -162,7 +164,9 @@ def draw(ctx, h, w):
     y = 5
     if not sessions:
         scr.put(y, 2, "no live Claude Code sessions", ctx.T("dim"))
-    nw = max(8, w - 50)                           # columns after the name: model 18, ctx 8, rate 9, doing 12
+    nw = max(8, w - 50)                           # columns after the name: model 18, ctx dots 5 + 4, rate 9, doing 12
+    scr.put(4, 3 + nw + 18, " ctx ", ctx.T("dim"))
+    scr.put(4, 3 + nw + 29, " tok/m ", ctx.T("dim"))
     for s in shown:
         focus = s is sel
         rbg = bg if focus else None
@@ -178,10 +182,10 @@ def draw(ctx, h, w):
         scr.put(y, x, clip("%s·%s" % (short_model(s.model), s.effort or "?"), 17), ctx.T("dim"), rbg)
         used, size = s.context()
         frac = used / size if size else 0
-        scr.put(y, x + 18, "ctx", ctx.T("dim"), rbg)
-        scr.put(y, x + 22, "%4s" % fpct(frac), scr.level_color(frac), rbg)
+        scr.dots(y, x + 18, CTX_DOTS, frac, scr.level_color(frac), rbg)
+        scr.put(y, x + 23, "%4s" % fpct(frac), scr.level_color(frac), rbg)
         rate = ctx.store.series(60, 1, lambda c: c.usage.total, [s])[0]
-        scr.put(y, x + 26, "%8s" % (ftok(rate) + "/m"), ctx.T("fg"), rbg)
+        scr.put(y, x + 27, "%8s" % (ftok(rate) + "/m"), ctx.T("fg"), rbg)
         pending = sorted(list(s.t.pending_tools.values()), key=lambda p: p[1] or 0)
         agents = sum(1 for a in list(s.agents.values()) if not a.finished)
         doing = pending[-1][0] if pending else ""

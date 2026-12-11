@@ -209,6 +209,16 @@ class MiniDrawing(unittest.TestCase):
             self.assertIn(want, out, "missing %r in:\n%s" % (want, out))
         self.assertNotIn("more (z for the full view)", out)
 
+    def test_limits_and_context_are_dot_gauges(self):
+        out = support.ui(
+            "app = make_app(14, 74, mini=True)\n"
+            "rows = text(app).splitlines()\n"
+            "print(rows[1][5:7], rows[2][5:7], ' ctx ' in rows[4], ' tok/m ' in rows[4])\n"
+            "print(sum(1 for r in rows[5:] if '●' in r or '•' in r))\n", self.home)
+        out = lines(out)
+        self.assertEqual(out[0], "●● ●● True True", out)        # the demo limits are well above 5%
+        self.assertGreaterEqual(int(out[1]), 7, out)              # every demo session has context in use
+
     def test_50x8_lists_what_fits_and_counts_the_rest(self):
         out = support.ui("app = make_app(8, 50, mini=True)\nprint(text(app))\n", self.home)
         self.assertIn("+", out)

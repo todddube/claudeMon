@@ -7,6 +7,7 @@ import curses
 
 from claudemon.core.fmt import ftok
 from claudemon.sources.store import DONE, IDLE, NEEDS_YOU, WORKING
+from claudemon.ui import draw
 from claudemon.ui.draw import GLYPHS, Canvas, blocks
 
 SPANS = [(300, "5m"), (900, "15m"), (3600, "1h"), (6 * 3600, "6h"), (86400, "24h")]
@@ -16,6 +17,11 @@ STATE_BADGE = {
     IDLE: ("○ Idle", "dim"),
     DONE: ("· Done", "dim"),
 }
+
+
+SPINNER = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
+SPINNER_ASCII = "|/-\\"
+EMBERS = " ▁▂▃▄▅▆▇"
 
 
 def updown(key, k):
@@ -114,3 +120,42 @@ def tap_callout(ctx, y, x, h, w, what):
     chip(ctx, y + 6, x + 3, "  I I  Install the tap  ", "warn")
     scr.put(y + 6, x + 31, "press I twice to confirm", ctx.T("dim"))
     scr.put(y + 8, x + 3, "More in the manual: press m.", ctx.T("dim"))
+
+
+# ── animation ────────────────────────────────────────────────────────────
+# Drawn from ctx.frame, which the App advances on a clock only while an animated page shows and
+# animation is on, so a still frame (tests, animation off) always draws the same.
+
+def _noise(frame, i):
+    """A repeatable 0..1 value for (frame, cell): flicker without the random module's state."""
+    n = (frame * 374761393 + i * 668265263) & 0xFFFFFFFF
+    n = ((n ^ (n >> 13)) * 1274126177) & 0xFFFFFFFF
+    return (n & 0xFFFF) / 65535.0
+
+
+def spinner(ctx):
+    """The current spinner glyph: a braille wheel, or |/-\\ in ASCII mode."""
+    seq = SPINNER_ASCII if draw.ascii_mode else SPINNER
+    return seq[ctx.frame % len(seq)] if ctx.animate else ("*" if draw.ascii_mode else "●")
+
+
+def comet(ctx, y, x, w, color, step=1, phase=0):
+    """A comet running left to right along a border row: a bright head with a fading tail.
+    step is cells per frame, so a faster burn moves it faster; phase staggers comets side by side."""
+    if not ctx.animate or w < 8:
+        return
+    head = (ctx.frame * step + phase) % (w + 6)
+    for i, ch in enumerate("◆━━──┈"):
+        cx = head - i
+        if 0 <= cx < w:
+            ctx.scr.put(y, x + cx, ch, color if i < 3 else ctx.T("border"), extra=curses.A_BOLD if i == 0 else 0)
+
+
+def embers(ctx, y, x, n, heat):
+    """n cells of flickering flame whose height follows heat (0..1); cool cells sit near the floor."""
+    heat = max(0.0, min(1.0, heat))
+    for i in range(n):
+        flick = _noise(ctx.frame, i) if ctx.animate else 0.5
+        level = heat * (0.45 + 0.55 * flick) * len(EMBERS)
+        idx = max(1 if heat > 0 else 0, min(len(EMBERS) - 1, int(level)))
+        ctx.scr.put(y, x + i, EMBERS[idx], ctx.scr.grad_color(idx / (len(EMBERS) - 1)))

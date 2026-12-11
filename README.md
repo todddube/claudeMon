@@ -149,11 +149,15 @@ The manual explains it in full (`m`, chapter "The tap"):
 
 Jump with `1`–`9`, `0` and `s`, or `←` `→`. Press **`m`** on any page for the manual chapter about it.
 
+The home page, Token burn, is animated while sessions burn: working badges spin, a comet runs along each
+busy chart (faster the hotter it burns), and an ember meter on the Now strip flickers with the overall
+burn. `A` on Settings turns the animation off.
+
 ### Mini view: the essentials in a small window
 
 Press **`z`** on any page (or start with `--mini`). claudeMon shrinks its window to fit: both limits
-with their forecast, the overall burn and cache, and one line per live session with its state, model
-and effort, context, tokens per minute and the tool it is running. The window grows and shrinks as
+as dot gauges with their forecast, the overall burn and cache, and one line per live session with its
+state, model and effort, a dot gauge of its context, tokens per minute and the tool it is running. The window grows and shrinks as
 sessions come and go. Press `z` again, `⏎` (Inspect) or a page key and it returns to its full size.
 Resizing works in Terminal and iTerm; in other terminals, tmux or full screen the size is left alone.
 The whole window is resized, so run it in a window of its own (`--window --mini`) rather than as one tab of

@@ -47,6 +47,7 @@ def render(ctx, y, x, h, w):
         ("Sessions indexed", str(ctx.store.session_count()), ctx.T("fg")),
         ("Update every", "%d s  (u)" % ctx.interval, ctx.T("fg")),
         ("Graph range", "%s  (g)" % SPANS[ctx.span_i][1], ctx.T("fg")),
+        ("Animation", "%s  (A)" % ("on" if ctx.animate else "off"), ctx.T("fg")),
     ]
     text, level = ctx.update_status
     lines.append(("Version", text, ctx.T(level)))
@@ -90,7 +91,8 @@ def side(ctx):
 
 
 def on_key(ctx, key, k):
-    """↑↓ move the theme cursor, ⏎ applies it, U U removes the tap, V switches the new-version check."""
+    """↑↓ move the theme cursor, ⏎ applies it, U U removes the tap, V switches the new-version check,
+    A switches the home page animation."""
     d = W.updown(key, k)
     if d:
         ctx.theme_cursor = (ctx.theme_cursor + d) % len(THEME_ORDER)
@@ -98,6 +100,9 @@ def on_key(ctx, key, k):
         ctx.scr.set_theme(THEME_ORDER[ctx.theme_cursor])
     elif k == "V":
         ctx.toggle_update_check()
+    elif k == "A":
+        ctx.animate = not ctx.animate
+        ctx.flash = "animation " + ("on" if ctx.animate else "off")
     elif k == "U":
         if ctx.confirm("U", "press U again to remove the tap and restore your status line"):
             try:

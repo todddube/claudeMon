@@ -27,6 +27,7 @@ from claudemon.ui import widgets as W
 from claudemon.ui.widgets import SPANS, STATE_BADGE
 
 INTERVALS = [1, 2, 5, 10]
+FRAME_S = 0.15              # animation frame length; the input timeout (150 ms) wakes the loop as often
 SIDEBAR_W = 26
 UPDATE_EVERY = 30           # seconds between re-reading the new-version notice (two small files)
 FULL_SIZE = (50, 160)       # rows, cols to restore when no full size was seen (matches --window)
@@ -91,6 +92,8 @@ class App:
         self._update_flashed = None
         self.fetch_updates = False   # only run() lets the App ask GitHub; tests and tools build Apps directly
         self.mini = bool(cfg.get("mini"))
+        self.animate = cfg.get("animate") is not False   # on unless switched off in Settings (A)
+        self.frame = 0               # the animation frame; advanced by loop() only, so tests draw a still frame
         self.full_size = _size(cfg.get("full_size")) or FULL_SIZE
         self.start_size = None       # the terminal's size when this run started; given back on exit
         self.sized = None            # the size this run last asked the terminal for
@@ -236,6 +239,11 @@ class App:
         while True:
             if self.tick():
                 dirty = True
+            if self.animating():
+                frame = int(time.monotonic() / FRAME_S)
+                if frame != self.frame:
+                    self.frame = frame
+                    dirty = True
             if dirty:
                 self.draw()
                 dirty = False
@@ -252,6 +260,10 @@ class App:
             if self.on_key(key) is False:
                 break
             dirty = True
+
+    def animating(self):
+        """True while an animated page is on screen with nothing over it and animation is on."""
+        return self.animate and not self.mini and not self.modal and self.pages[self.page].animated
 
     def escape_sequence(self):
         """After Esc: True (and the rest is swallowed) when more input follows at once,
@@ -294,7 +306,7 @@ class App:
     def save(self):
         self.cfg.update(theme=self.scr.theme_name, page=self.page, page_name=self.pages[self.page].title,
                         span=self.span_i, interval=self.interval_i,
-                        graph=self.style, mini=self.mini, full_size=list(self.full_size))
+                        graph=self.style, mini=self.mini, full_size=list(self.full_size), animate=self.animate)
         config.save(self.cfg)
 
     def on_key(self, key):

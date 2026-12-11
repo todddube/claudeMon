@@ -1,4 +1,8 @@
-"""Page 1, Token burn: tokens per minute per session (or overall), and who is working now."""
+"""Page 1, Token burn: tokens per minute per session (or overall), and who is working now.
+
+The home page is animated (Settings, A, turns it off): working sessions spin, a comet runs along
+the bottom of every chart that is burning, faster the hotter it burns, and the Now box carries a
+flickering ember meter scaled to the burn rate."""
 
 import curses
 import time
@@ -10,6 +14,14 @@ from claudemon.ui import widgets as W
 from claudemon.ui.draw import Canvas, clip
 from claudemon.ui.pages import Page
 from claudemon.ui.widgets import STATE_BADGE
+
+
+HOT_BURN = 200_000    # tokens a minute that light the ember meter to the top
+
+
+def _step(rate, top):
+    """Comet speed in cells a frame: 1 for a slow burn up to 3 at the chart's peak."""
+    return 1 + int(2 * min(1.0, rate / top)) if top else 1
 
 
 def render(ctx, y, x, h, w):
@@ -28,6 +40,8 @@ def render(ctx, y, x, h, w):
         tot = W.per_min(ctx, ctx.store.series(ctx.span, n, lambda c: c.usage.total))
         out = W.per_min(ctx, ctx.store.series(ctx.span, n, lambda c: c.usage.output))
         top = W.chart(ctx, gy + 1, x + 1, gh - 2, w - 2, tot)
+        if tot and tot[-1] > 0:
+            W.comet(ctx, gy + gh - 1, x + 1, w - 2, ctx.T("accent"), _step(tot[-1], top))
         if top:
             cv = Canvas(w - 2, gh - 2)
             vmax = max(out) or 1
@@ -60,7 +74,12 @@ def render(ctx, y, x, h, w):
             focus = sel is s
             text, role = STATE_BADGE[state]
             scr.box(py, px, ph, pw - 1, clip(s.name, pw - 20), focus=focus)
+            if state == WORKING:
+                text = W.spinner(ctx) + text[1:]
             scr.put(py, px + pw - 3 - len(text), text, ctx.T(role), extra=curses.A_BOLD if state == NEEDS_YOU else 0)
+            last = series[s.sid][-1] if series[s.sid] else 0
+            if last > 0:
+                W.comet(ctx, py + ph - 1, px + 1, pw - 3, ctx.T("accent") if focus else ctx.T(role), _step(last, vmax), idx * 11)
             W.chart(ctx, py + 1, px + 1, ph - 3, pw - 3, series[s.sid], vmax=vmax, scale_fmt=None)
             used, size = s.context()
             info = "%s · %s  ctx %s  %s/m" % (short_model(s.model), s.effort or "?", fpct(used / size), ftok(series[s.sid][-1] if series[s.sid] else 0))
@@ -85,12 +104,20 @@ def render(ctx, y, x, h, w):
     cells = [("Burn now", ftok(burn) + "/min", None), ("Output now", ftok(outn) + "/min", None),
              ("Working", str(len(groups[WORKING])), ctx.T("ok")), ("Needs you", str(len(groups[NEEDS_YOU])), ctx.T("warn") if groups[NEEDS_YOU] else None),
              ("Idle", str(len(groups[IDLE])), ctx.T("dim")), ("Loops", str(loops), ctx.T("crit") if loops else None)]
+    heat = min(1.0, burn / HOT_BURN)
+    if w >= 40:
+        n = min(16, w // 6)
+        scr.put(sy, x + w - n - 5, "┤", ctx.T("border"))
+        W.embers(ctx, sy, x + w - n - 4, n, heat)
+        scr.put(sy, x + w - 4, "├", ctx.T("border"))
     cw = max(12, (w - 4) // len(cells))
     for i, (lab, val, col) in enumerate(cells):
         W.kv(ctx, sy + 1, x + 2 + i * cw, lab, val, col, cw - 1)
     ly = sy + 3
     for state in (WORKING, NEEDS_YOU, IDLE):
         text, role = STATE_BADGE[state]
+        if state == WORKING and groups[state]:
+            scr.put(ly, x + 1, W.spinner(ctx), ctx.T(role), extra=curses.A_BOLD)
         scr.put(ly, x + 2, text.split(" ", 1)[1], ctx.T(role))
         scr.put(ly, x + 14, clip(" · ".join(groups[state]) or "—", w - 17), ctx.T("fg"))
         ly += 1
@@ -102,4 +129,4 @@ def side(ctx):
     return s, "%d sessions" % len(live), "%s tok/min" % ftok(s[-1] if s else 0)
 
 
-PAGE = Page("burn", "Token burn", "1", render, side, manual_topic="Token burn")
+PAGE = Page("burn", "Token burn", "1", render, side, manual_topic="Token burn", animated=True)

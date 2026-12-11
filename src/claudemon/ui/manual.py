@@ -31,9 +31,9 @@ TOPICS = [
         "> z | mini view (see below)",
         "> q Esc | quit",
         "# Mini view",
-        "Press z for a small window that keeps the essentials in sight: both limits with their "
-        "forecast, the overall burn, prompt cache warmth, and one line per live session with its "
-        "state, model and effort, context, tokens per minute and the tool it is running (◇ subagents, "
+        "Press z for a small window that keeps the essentials in sight: both limits as dot gauges with "
+        "their forecast, the overall burn, prompt cache warmth, and one line per live session with its "
+        "state, model and effort, a dot gauge of its context, tokens per minute and the tool it is running (◇ subagents, "
         "⟲ re-read loops). Sessions that need you sort to the top.",
         "claudeMon resizes the window to fit the session list, and puts the old size back when you "
         "press z again or quit. Terminal and iTerm honour this; in other terminals, tmux or a "
@@ -87,6 +87,10 @@ TOPICS = [
         "The panel footer shows model · effort, context fill and the tokens of the last minute. A red "
         "⟲n tag means n files are being re-read in a loop (see Inspect → Loop watch).",
         "The Now strip totals the last 60 seconds across all sessions and lists sessions by state.",
+        "The page moves while sessions burn: working badges spin, a comet runs along the bottom of "
+        "each chart that burned in the last bucket (faster the closer it is to the peak), and the "
+        "ember meter on the Now strip flickers higher the hotter the overall burn. A on Settings turns "
+        "the animation off.",
         "# How to read it",
         "A tall, steady wall is usually cache reads on a big context, cheap but a sign context is large. "
         "Spikes of output are real work. A session at a constant high burn with no visible progress is "
@@ -217,6 +221,7 @@ TOPICS = [
         "> U U | uninstall the tap",
         "> u | update interval 1 · 2 · 5 · 10 s",
         "> V | switch the daily new-version check on or off",
+        "> A | switch the Token burn animation on or off",
         "Preferences are saved to ~/.claude/claudemon/config.json.",
         "# New versions",
         "Once a day claudeMon asks GitHub for its latest release; it is the only network request it "

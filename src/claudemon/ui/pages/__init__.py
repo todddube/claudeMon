@@ -10,6 +10,9 @@ Every function a page provides takes the App as its first argument, `ctx`:
   tick(ctx)                 optional: per-tick work, run every tick on every page and in mini
   state()                   optional: a factory for page-only state, kept at ctx.page_state[id]
 
+`animated=True` makes the App redraw the page on a frame clock (ctx.frame) while it shows and
+animation is on; the page draws its motion from ctx.frame and ctx.animate (see widgets).
+
 `key` is the key that opens the page (as today: 1-9, 0, s), `title` is shown in the sidebar and
 saved as `page_name` in config.json, and `manual_topic` is the manual topic id that m opens.
 Pages read data only through Store methods and change the page only through ctx.go_page().
@@ -17,12 +20,13 @@ Pages read data only through Store methods and change the page only through ctx.
 
 
 class Page:
-    __slots__ = ("id", "title", "key", "render", "side", "on_key", "tick", "manual_topic", "state")
+    __slots__ = ("id", "title", "key", "render", "side", "on_key", "tick", "manual_topic", "state", "animated")
 
-    def __init__(self, id, title, key, render, side, on_key=None, tick=None, manual_topic=None, state=None):
+    def __init__(self, id, title, key, render, side, on_key=None, tick=None, manual_topic=None, state=None,
+                 animated=False):
         self.id, self.title, self.key = id, title, key
         self.render, self.side, self.on_key, self.tick = render, side, on_key, tick
-        self.manual_topic, self.state = manual_topic, state
+        self.manual_topic, self.state, self.animated = manual_topic, state, animated
 
     def __repr__(self):
         return "Page(%r, %r, %r)" % (self.id, self.title, self.key)

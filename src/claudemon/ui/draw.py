@@ -19,7 +19,7 @@ SPARK = " ▁▂▃▄▅▆▇█"
 ASCII_MAP = {}
 for _src, _dst in (("·", "."), ("×", "x"), ("—", "-"), ("‘’", "'"), ("•", "*"), ("…", "~"), ("←", "<"),
                    ("↑⬆", "^"), ("→", ">"), ("↓", "v"), ("∞", "8"), ("≈", "~"), ("≥", ">"), ("⌁", "~"),
-                   ("⏎", "<"), ("⏲", "o"), ("─┈", "-"), ("│", "|"), ("┊", ":"), ("├┤╭╮╯╰", "+"), ("╱", "/"),
+                   ("⏎", "<"), ("⏲", "o"), ("─━┈", "-"), ("│", "|"), ("┊", ":"), ("├┤╭╮╯╰", "+"), ("╱", "/"),
                    ("▁▂", "."), ("▃▄", "-"), ("▅▆", "="), ("▇█", "#"), ("▉▊▋▌", "#"), ("▍▎▏", ":"),
                    ("░", "."), ("▒", ":"), ("▓", "#"), ("■▣", "#"), ("▲", "^"), ("▸", ">"), ("◆◈●", "*"), ("◇○", "o"), ("⚙", "*"),
                    ("⚡", "!"), ("✉", "@"), ("✓", "+"), ("✗", "x"), ("⟲↻", "r"), ("⟳", "~"), ("⧗", "~")):
@@ -211,6 +211,22 @@ class Screen:
                 self.put(y, x + i, EIGHTHS[int((cells - full) * 8)], col)
             else:
                 self.put(y, x + i, empty, self.t["border"])
+
+    def dots(self, y, x, w, frac, color=None, bg=None):
+        """A gauge of dots: ● filled, • for a half-filled cell, · empty; gradient-coloured unless one is given."""
+        if w <= 0:
+            return
+        frac = max(0.0, min(1.0, frac or 0.0))
+        cells = frac * w
+        full = int(cells)
+        for i in range(w):
+            col = color if color is not None else self.grad_color(i / max(1, w - 1))
+            if i < full:
+                self.put(y, x + i, "●", col, bg)
+            elif i == full and cells - full >= 0.5:
+                self.put(y, x + i, "•", col, bg)
+            else:
+                self.put(y, x + i, "·", self.t["border"], bg)
 
     def spark(self, y, x, values, w, color=None, vmax=None):
         """A one-line ▁▂▃ sparkline; longer inputs are squeezed to `w` cells by max."""

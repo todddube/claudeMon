@@ -182,6 +182,21 @@ class Limits(TempFiles):
         f = lg.forecast("five_hour")
         self.assertEqual((f.pct, round(f.resets)), (4, round(new)))
 
+    def test_a_window_that_reset_has_no_percentage(self):
+        now = time.time()
+        rows = [{"ts": now - 9000 + i * 600, "five_hour": {"pct": 60 + i * 3, "resets": now - 60},
+                 "seven_day": {"pct": 20 + i, "resets": now + 86400}} for i in range(10)]
+        lg = self.log(rows)
+        f = lg.forecast("five_hour")
+        self.assertEqual((f.pct, f.rate, f.resets, f.points), (None, None, None, []))
+        self.assertEqual(round(f.ended), round(now - 60))
+        self.assertIsNone(f.eta(f.rate))
+        week = lg.forecast("seven_day")
+        self.assertEqual((week.pct, week.ended), (29, None))
+        rows.append({"ts": now - 5, "five_hour": {"pct": 2, "resets": now + 5 * 3600 - 60}})
+        f = self.log(rows).forecast("five_hour")
+        self.assertEqual((f.pct, f.ended), (2, None))
+
     def test_no_reset_time_means_no_stale_filter(self):
         now = time.time()
         lg = self.log([{"ts": now - 600, "five_hour": {"pct": 90}}, {"ts": now - 300, "five_hour": {"pct": 3}},
@@ -352,6 +367,17 @@ class StoreTests(unittest.TestCase):
                     "for st in ('busy', 'idle', 'shell', None, 'waiting'):\n"
                     "    s.live = {'status': st}\n    print(s.state())\n")
             self.assertEqual(self.run_py(home, code).splitlines(), ["working", "idle", "idle", "idle", "needs you"])
+
+    def test_an_answered_prompt_no_longer_needs_you(self):
+        """After an approval the registry says busy at once; the transcript waits for the command to end."""
+        with tempfile.TemporaryDirectory() as home:
+            code = ("import time\nfrom claudemon.sources import store\nnow = time.time()\n"
+                    "s = store.Session('x', '/nonexistent')\n"
+                    "s.hook = {'event': 'Notification', 'type': 'permission_prompt', 'ts': now - 30}\n"
+                    "for st, at in (('waiting', now - 36), ('busy', now - 20), ('busy', now - 40), ('busy', None), ('busy', 'x')):\n"
+                    "    s.live = {'status': st, 'statusUpdatedAt': at * 1000 if isinstance(at, float) else at}\n"
+                    "    print(s.state())\n")
+            self.assertEqual(self.run_py(home, code).splitlines(), ["needs you", "working", "needs you", "needs you", "needs you"])
 
     def test_agent_finished(self):
         with tempfile.TemporaryDirectory() as home:

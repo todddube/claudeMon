@@ -177,6 +177,7 @@ TOPICS = [
         "- Worst: the busiest 15-minute slice this window",
         "- Best: the average since the window started",
         "- ‘after reset’ means you will not hit the cap before it resets",
+        "- ‘reset’ without a percentage: the window is over and no session has reported the new one yet",
         "# Blind spots",
         "If usage rises while this machine recorded nothing for 15+ minutes (phone, web, another "
         "computer), that jump is shaded ░, listed as ‘unattributed’ with the local tokens spent "

@@ -90,6 +90,10 @@ def limit(ctx, y, w, key, label):
     weekly = key == "seven_day"
     scr.put(y, 1, label, ctx.T("dim"))
     gx, gw = 5, max(8, w - 33)
+    if f and f.ended:
+        scr.dots(y, gx, gw, 0)
+        scr.put(y, gx + gw + 2, "reset, no reading yet", ctx.T("dim"), maxw=w - gx - gw - 3)
+        return
     if not f or f.pct is None:
         scr.dots(y, gx, gw, 0)
         msg = "⚡ I I installs the tap" if not ctx.tap_ok else "not reported" if ctx.not_reported(key) else "waiting for data"

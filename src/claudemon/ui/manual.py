@@ -83,7 +83,7 @@ TOPICS = [
         "one shared scale so a busy session stands out. The badge says what the session is doing:",
         "- ● Working: Claude is generating or running tools",
         "- ▲ Needs you: waiting on a permission prompt or a question (sorted first, bold in the header)",
-        "- ○ Idle: finished its turn, waiting for your next prompt",
+        "- ○ Idle: finished its turn, waiting for your next prompt (a background command may still run)",
         "The panel footer shows model · effort, context fill and the tokens of the last minute. A red "
         "⟲n tag means n files are being re-read in a loop (see Inspect → Loop watch).",
         "The Now strip totals the last 60 seconds across all sessions and lists sessions by state.",
@@ -208,7 +208,7 @@ TOPICS = [
         "- Top tools: which Claude Code tools it uses most",
         "- Subagents: every subagent with type, model, effort, output, current rate and status",
         "- Loop watch: files read 3+ times with no edit in between, the signature of an agent going in "
-        "circles. Counters reset at each compaction because re-reading after one is normal",
+        "circles. Reading a long file in parts does not count. Counters reset at each compaction because re-reading after one is normal",
         "> ↑ ↓ | switch session",
         "`claudemon loops` prints the same loop report in a shell.",
     ]),

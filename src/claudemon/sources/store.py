@@ -165,7 +165,7 @@ class Session:
             if stuck and stuck[0] not in LONG_TOOLS and stuck[1] > 45 and now - last_activity > 45:
                 return NEEDS_YOU          # a quick tool has waited too long: likely a prompt
             return WORKING
-        if status in ("idle", None):
+        if status in ("idle", "shell", None):   # shell: the turn is over, a background command still runs
             return IDLE
         return NEEDS_YOU                  # any other registry state wants attention
 

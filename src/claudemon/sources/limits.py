@@ -49,6 +49,7 @@ class Forecast:
         self.pct = None
         self.resets = None
         self.observed = None
+        self.ended = None         # when the newest known window reset, if nothing was observed since
         self.points = []          # [(ts, pct)] in the current period
         self.gaps = []            # [(t0, t1, jump_pct, local_tokens)]
         self.rate = None          # %/s from recent attributed observations
@@ -192,6 +193,12 @@ class LimitLog:
         # may come from an idle session still showing the previous window).
         newest = max(obs, key=lambda o: o.ts)
         resets = max((o.resets for o in obs if o.resets), default=None)
+        if resets and resets <= time.time():
+            # The window is over and nothing reported the next one yet: the old
+            # percentage says nothing about now, so there is nothing to forecast.
+            f.ended, f.observed = resets, newest.ts
+            f.note = "reset, no reading since"
+            return f
         start = (resets - cfg["span"]) if resets else newest.ts - cfg["span"]
         period = sorted((o for o in obs if o.ts >= start
                          and (not resets or not o.resets or abs(o.resets - resets) < SAME_WINDOW_S)),

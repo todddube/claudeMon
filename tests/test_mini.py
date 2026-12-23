@@ -1,7 +1,9 @@
 """The mini view (z): entering and leaving, its keys, and what it draws."""
 
+import json
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -287,6 +289,25 @@ class MiniEmptyHome(unittest.TestCase):
                 "app = make_app(12, 74, mini=True, tap_prompt_seen=False)\n"
                 "print(app.modal)\n", home)
         self.assertEqual(lines(out), ["None", "None"], out)
+
+
+class LimitThatReset(unittest.TestCase):
+    def test_pages_and_mini_say_that_the_window_reset(self):
+        """The session window is over and nothing was reported since: no old percentage, no forecast."""
+        with support.DemoHome() as home:
+            now = time.time()
+            rows = [{"ts": now - 4000 + i * 600, "sid": "a", "five_hour": {"pct": 80 + i, "resets": now - 60},
+                     "seven_day": {"pct": 41, "resets": now + 2 * 86400}} for i in range(6)]
+            Path(home, "claudemon", "limits.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+            out = support.ui("app = make_app(40, 140)\nkey(app, '7')\nprint(text(app))\n"
+                             "key(app, 'z')\nprint('=====')\nprint(text(app))\n", home)
+            page, mini = out.split("=====")
+            self.assertIn("Session limit: reset", page)
+            self.assertNotIn("85%", page)
+            self.assertNotIn("Limit hit forecast", page)
+            self.assertNotIn("not reported", page)
+            self.assertIn("reset, no reading yet", mini)
+            self.assertIn("41%", mini)
 
 
 if __name__ == "__main__":

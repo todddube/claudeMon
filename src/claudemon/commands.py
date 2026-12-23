@@ -56,7 +56,9 @@ def cmd_snapshot(args):
         f = store.forecast(key)
         if f.pct is not None:
             print("%s limit %.0f%%  %s" % (label, f.pct, f.note))
-    if not store.forecast("five_hour").pct and not install.installed():
+        elif f.ended:
+            print("%s limit %s" % (label, f.note))
+    if not store.limit_samples() and not install.installed():
         print("Limits are empty: run `claudemon install` to add the tap.")
 
 

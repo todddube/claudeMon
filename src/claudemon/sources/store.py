@@ -146,12 +146,20 @@ class Session:
         return self.t.effort or e or ""
 
     # ── state ──────────────────────────────────────────────────────────────
+    def status_since(self):
+        """When the registry status last changed (epoch seconds), 0 when Claude Code does not say."""
+        ms = (self.live or {}).get("statusUpdatedAt")
+        return ms / 1000 if isinstance(ms, (int, float)) and not isinstance(ms, bool) else 0
+
     def state(self, now=None):
         now = now or time.time()
         if not self.live:
             return DONE
+        status = self.live.get("status")
         hk = self.hook or {}
         last_activity = max(self.t.last_ts or 0, self.t.mtime or 0)
+        if status in ("busy", "idle", "shell") and self.status_since() > hk.get("ts", 0):
+            hk = {}                           # answered: the registry went on after the prompt, the transcript only follows later
         if hk.get("event") == "Notification" and hk.get("ts", 0) >= last_activity - 1:
             kind = (hk.get("type") or "") + " " + (hk.get("message") or "").lower()
             if "idle" in kind or "waiting for your input" in kind:
@@ -159,7 +167,6 @@ class Session:
             return NEEDS_YOU
         if hk.get("event") == "PermissionRequest" and hk.get("ts", 0) >= last_activity - 1:
             return NEEDS_YOU
-        status = self.live.get("status")
         if status == "busy":
             stuck = self.t.stuck_tool(now)
             if stuck and stuck[0] not in LONG_TOOLS and stuck[1] > 45 and now - last_activity > 45:

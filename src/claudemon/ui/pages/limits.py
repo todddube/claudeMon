@@ -17,6 +17,13 @@ def render(ctx, key, y, x, h, w):
     f = ctx.forecasts.get(key)
     weekly = key == "seven_day"
     scr.put(y, x + 1, "%s limit" % cfg["label"], ctx.T("title"), extra=curses.A_BOLD)
+    if f and f.ended:
+        scr.box(y + 1, x, h - 1, w, "%s limit: reset" % cfg["label"])
+        lines = ["This limit reset at %s, and Claude Code has reported no new reading since." % fclock(f.ended, weekly),
+                 "The page fills in with the next status-line update of a session."]
+        for i, ln in enumerate(lines):
+            scr.put(y + 3 + i, x + 3, ln, ctx.T("fg"), maxw=w - 6)
+        return
     if not f or f.pct is None:
         if ctx.not_reported(key):
             scr.box(y + 1, x, h - 1, w, "%s limit: not reported" % cfg["label"])
@@ -134,6 +141,8 @@ def render(ctx, key, y, x, h, w):
 
 def side(ctx, key):
     f = ctx.forecasts.get(key)
+    if f and f.ended:
+        return [], "reset", "no reading yet"
     if not f or f.pct is None:
         if ctx.not_reported(key):
             return [], "n/a", "not reported"

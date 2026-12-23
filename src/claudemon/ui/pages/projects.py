@@ -16,7 +16,7 @@ def render(ctx, y, x, h, w):
     scr = ctx.scr
     now = time.time()
     f7 = ctx.forecasts.get("seven_day")
-    start = (f7.resets - 7 * 86400) if f7 and f7.resets else now - 7 * 86400
+    start = (f7.resets - 7 * 86400) if f7 and f7.resets else max(f7.ended if f7 and f7.ended else 0, now - 7 * 86400)
     scr.put(y, x + 1, "Projects", ctx.T("title"), extra=curses.A_BOLD)
     scr.put(y, x + 12, "%s → now" % fclock(start, True), ctx.T("dim"))
     by_proj = Counter()

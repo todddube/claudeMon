@@ -530,7 +530,10 @@ class App:
     def not_reported(self, key):
         """True when the tap works but Claude Code reports no such window for this account
         (some plans report only the weekly limit), so waiting longer will not help."""
-        return self.tap_ok and any(f and f.pct is not None for k, f in self.forecasts.items() if k != key)
+        own = self.forecasts.get(key)
+        if own and own.ended:
+            return False                      # it was reported; its window reset and the next reading is still to come
+        return self.tap_ok and any(f and (f.pct is not None or f.ended) for k, f in self.forecasts.items() if k != key)
 
 
 def run(theme=None, interval=None, start=None, mini=False):

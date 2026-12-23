@@ -14,7 +14,7 @@ from collections import Counter
 from datetime import datetime
 
 EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
-LOOP_THRESHOLD = 3          # reads of one file with no edit between them
+LOOP_THRESHOLD = 3          # reads of the same part of one file with no edit between them
 NOTIFY_RE = re.compile(r"<task-id>([^<]+)</task-id>(.*?)</task-notification>", re.S)
 BG_START_RE = re.compile(r"running in background with ID: (\w+)\. Output is being written to: (\S+?)\.?(?:\s|$)")
 SKIP_KINDS = (b'"api-request-blob"', b'"api-request-shape"', b'"file-history-snapshot"')
@@ -153,8 +153,9 @@ class Transcript:
         self.bg_tasks = {}            # background task id -> BgTask
         self.queued = []              # prompts typed while Claude was busy: [(ts, text)]
 
-        # loop detection: file -> reads since its last edit
+        # loop detection: file -> most reads of one part of it since its last edit
         self.reads_since_edit = Counter()
+        self._part_reads = {}         # file -> Counter of (offset, limit, pages); paging through is no loop
         self.read_totals = Counter()
         self.loop_files = {}          # file -> worst consecutive-read streak
 
@@ -240,6 +241,7 @@ class Transcript:
             if sub == "compact_boundary":
                 self.compactions += 1
                 self.reads_since_edit.clear()   # context reset; re-reads are expected
+                self._part_reads.clear()
             elif "error" in sub:
                 self.api_errors += 1
 
@@ -290,12 +292,16 @@ class Transcript:
                 path = None
             if name == "Read" and path:
                 self.read_totals[path] += 1
-                self.reads_since_edit[path] += 1
-                streak = self.reads_since_edit[path]
+                parts = self._part_reads.setdefault(path, Counter())
+                part = tuple(str(args.get(k)) for k in ("offset", "limit", "pages"))
+                parts[part] += 1
+                streak = parts[part]
+                self.reads_since_edit[path] = max(streak, self.reads_since_edit[path])
                 if streak >= LOOP_THRESHOLD:
                     self.loop_files[path] = max(streak, self.loop_files.get(path, 0))
             elif name in EDIT_TOOLS and path:
                 self.reads_since_edit[path] = 0
+                self._part_reads.pop(path, None)
 
     def _user(self, rec):
         ts = parse_ts(rec.get("timestamp"))

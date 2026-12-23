@@ -8,6 +8,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
@@ -121,6 +122,25 @@ class TranscriptParsing(TempFiles):
     def test_vanished_file(self):
         t = Transcript(str(self.dir / "missing.jsonl"))
         self.assertFalse(t.refresh())
+
+
+class LoopWatch(TempFiles):
+    def reads(self, *calls):
+        return self.transcript(jl(*(asst("m%d" % i, tools=[("t%d" % i, name, dict(args, file_path="/f"))])
+                                    for i, (name, args) in enumerate(calls))))
+
+    def test_paging_through_a_file_is_not_a_loop(self):
+        t = self.reads(*(("Read", {"offset": i * 100, "limit": 100}) for i in range(5)))
+        self.assertEqual((t.loop_files, t.reads_since_edit["/f"], t.read_totals["/f"]), ({}, 1, 5))
+
+    def test_reading_the_same_part_again_is_a_loop(self):
+        self.assertEqual(self.reads(*[("Read", {})] * 3).loop_files, {"/f": 3})
+        part, other = ("Read", {"offset": 1, "limit": 100}), ("Read", {"offset": 101, "limit": 100})
+        self.assertEqual(self.reads(part, other, part, other, part).loop_files, {"/f": 3})
+
+    def test_an_edit_starts_the_count_again(self):
+        t = self.reads(("Read", {}), ("Read", {}), ("Edit", {}), ("Read", {}), ("Read", {}))
+        self.assertEqual((t.loop_files, t.reads_since_edit["/f"]), ({}, 2))
 
 
 class Limits(TempFiles):
@@ -240,6 +260,12 @@ class Procs(unittest.TestCase):
                   "    1     0 87-16:04:20   0.3  24080 /sbin/launchd    /sbin/launchd"):
             self.assertEqual(procs.split_line(line), line.split(None, 6))
 
+    def test_snapshot_reads_a_decimal_comma(self):
+        out = "  10     1 01:02  12,5  2048 claude           claude\n  11    10 00:01   0.5   100 /bin/zsh         /bin/zsh -l\n"
+        with mock.patch.object(procs.subprocess, "run", return_value=mock.Mock(stdout=out)):
+            got = procs.snapshot()
+        self.assertEqual({pid: p.cpu for pid, p in got.items()}, {10: 12.5, 11: 0.5})
+
     def test_parse_etime(self):
         self.assertEqual(procs.parse_etime("1-02:03:04"), 86400 + 7384)
         self.assertEqual(procs.parse_etime("05:06"), 306)
@@ -319,6 +345,13 @@ class StoreTests(unittest.TestCase):
             out = self.run_py(home, code)
             # a stale startedAt (a session started later in the same process, e.g. after /clear) does not matter
             self.assertEqual(out, "[] True True")
+
+    def test_registry_states(self):
+        with tempfile.TemporaryDirectory() as home:
+            code = ("from claudemon.sources import store\ns = store.Session('x', '/nonexistent')\n"
+                    "for st in ('busy', 'idle', 'shell', None, 'waiting'):\n"
+                    "    s.live = {'status': st}\n    print(s.state())\n")
+            self.assertEqual(self.run_py(home, code).splitlines(), ["working", "idle", "idle", "idle", "needs you"])
 
     def test_agent_finished(self):
         with tempfile.TemporaryDirectory() as home:

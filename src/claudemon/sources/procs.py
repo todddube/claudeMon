@@ -132,9 +132,9 @@ def snapshot():
         parts = split_line(line, linux)
         if len(parts) < 6:
             continue
-        try:
+        try:                              # %cpu follows the locale: "0,5" in much of Europe
             pid, ppid = int(parts[0]), int(parts[1])
-            p = Proc(pid, ppid, parse_etime(parts[2]), float(parts[3]), int(parts[4]),
+            p = Proc(pid, ppid, parse_etime(parts[2]), float(parts[3].replace(",", ".")), int(parts[4]),
                      parts[5], parts[6] if len(parts) > 6 else parts[5])
         except ValueError:
             continue
